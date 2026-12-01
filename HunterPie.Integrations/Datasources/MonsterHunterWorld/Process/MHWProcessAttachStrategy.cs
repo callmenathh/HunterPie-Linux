@@ -6,7 +6,6 @@ using HunterPie.Core.Domain.Process.Exceptions;
 using HunterPie.Core.Domain.Process.Service;
 using HunterPie.Core.Extensions;
 using HunterPie.Core.Game.Events;
-using SystemProcess = System.Diagnostics.Process;
 
 namespace HunterPie.Integrations.Datasources.MonsterHunterWorld.Process;
 
@@ -36,12 +35,19 @@ internal class MHWProcessAttachStrategy : IProcessAttachStrategy
 
     public event EventHandler<SimpleValueChangeEventArgs<ProcessStatus>>? StatusChange;
 
-    public bool CanAttach(SystemProcess process)
+    public bool CanAttach(GameProcessInfo info)
     {
-        if (!process.MainWindowTitle.ToUpperInvariant().StartsWith("MONSTER HUNTER: WORLD"))
+        if (!info.TitleStartsWith("MONSTER HUNTER: WORLD"))
             return false;
 
-        string? rawVersion = process.MainWindowTitle.Split('(')
+        // Without a window title (Linux/Wayland) there is no way to read World's build number,
+        // so fall back to the latest address map available.
+        if (info.WindowTitle is null)
+            return AddressMap.ParseLatest(ClientInfo.AddressPath)
+                ? true
+                : throw new Exception("Failed to load latest address map for Monster Hunter World");
+
+        string? rawVersion = info.WindowTitle.Split('(')
             .ElementAtOrDefault(1)
             ?.TrimEnd(')');
         bool isValidVersion = int.TryParse(rawVersion, out int version);

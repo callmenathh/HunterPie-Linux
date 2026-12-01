@@ -119,7 +119,14 @@ internal class WindowsProcessWatcher(IProcessAttachStrategy[] strategies) : ICon
 
         try
         {
-            if (!strategy.CanAttach(process))
+            var info = new GameProcessInfo(
+                Process: process,
+                WindowTitle: process.MainWindowTitle,
+                FileVersion: process.MainModule?.FileVersionInfo.FileVersion,
+                ExecutablePath: process.MainModule?.FileName
+            );
+
+            if (!strategy.CanAttach(info))
                 return;
 
             CurrentProcess = AttachToGame(strategy, process);

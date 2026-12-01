@@ -6,7 +6,6 @@ using HunterPie.Core.Domain.Process.Exceptions;
 using HunterPie.Core.Domain.Process.Service;
 using HunterPie.Core.Extensions;
 using HunterPie.Core.Game.Events;
-using SystemProcess = System.Diagnostics.Process;
 
 namespace HunterPie.Integrations.Datasources.MonsterHunterRise.Process;
 
@@ -36,12 +35,12 @@ internal class MHRProcessAttachStrategy : IProcessAttachStrategy
 
     public event EventHandler<SimpleValueChangeEventArgs<ProcessStatus>>? StatusChange;
 
-    public bool CanAttach(SystemProcess process)
+    public bool CanAttach(GameProcessInfo info)
     {
-        if (!process.MainWindowTitle.ToUpperInvariant().StartsWith("MONSTER HUNTER RISE"))
+        if (!info.TitleStartsWith("MONSTER HUNTER RISE"))
             return false;
 
-        string? version = process.MainModule?.FileVersionInfo.FileVersion;
+        string? version = info.FileVersion;
 
         if (version is not { })
             throw new UnauthorizedAccessException("Failed to get Monster Hunter Rise version, missing permissions");

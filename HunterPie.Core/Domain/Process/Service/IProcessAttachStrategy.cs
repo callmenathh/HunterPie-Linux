@@ -1,10 +1,8 @@
-﻿using SystemProcess = System.Diagnostics.Process;
-
-namespace HunterPie.Core.Domain.Process.Service;
+﻿namespace HunterPie.Core.Domain.Process.Service;
 
 public interface IProcessAttachStrategy : IGameWatcher
 {
-    public bool CanAttach(SystemProcess process);
+    public bool CanAttach(GameProcessInfo info);
 
     public void SetStatus(ProcessStatus status);
 }

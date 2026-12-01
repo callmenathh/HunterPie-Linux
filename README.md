@@ -23,6 +23,9 @@
 
 # HunterPie
 
+> **🐧 Linux port** — This fork runs HunterPie natively on Linux for games running under Proton (Monster Hunter Wilds first). See **[docs/LINUX.md](docs/LINUX.md)** for status, build and usage.
+
+
 ## About
 
 HunterPie v2 is a version of HunterPie completely rewritten from scratch, however, it follows the same principles of its predecessor: being a modern, powerful and easy to use overlay with support for plugins, modules and custom widgets for Monster Hunter games.

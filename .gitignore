@@ -29,3 +29,5 @@ Icons
 
 Installer/*.ttf
 Installer/installer
+# Linux port
+dist/

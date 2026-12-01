@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Steam launch option wrapper:  /path/to/hunterpie-launch %command%
+#
+# Starts the game as a child of HunterPie. Being the game's ancestor lets HunterPie
+# read its memory with the default kernel.yama.ptrace_scope=1 (no sysctl changes needed).
+# Logs go to ~/.local/state/hunterpie-linux/hunterpie.log  (tail -f it to watch).
+set -u
+HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/hunterpie-linux"
+mkdir -p "$STATE"
+
+BIN="$HERE/HunterPie.Linux.Cli"
+if [ ! -x "$BIN" ]; then
+    # Running from a source checkout without publishing
+    exec "$@"
+fi
+
+exec "$BIN" run -- "$@" >>"$STATE/hunterpie.log" 2>&1

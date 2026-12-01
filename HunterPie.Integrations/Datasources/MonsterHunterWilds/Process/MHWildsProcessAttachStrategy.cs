@@ -6,7 +6,6 @@ using HunterPie.Core.Domain.Process.Exceptions;
 using HunterPie.Core.Domain.Process.Service;
 using HunterPie.Core.Extensions;
 using HunterPie.Core.Game.Events;
-using SystemProcess = System.Diagnostics.Process;
 
 namespace HunterPie.Integrations.Datasources.MonsterHunterWilds.Process;
 
@@ -35,13 +34,12 @@ internal class MHWildsProcessAttachStrategy : IProcessAttachStrategy
     }
     public event EventHandler<SimpleValueChangeEventArgs<ProcessStatus>>? StatusChange;
 
-    public bool CanAttach(SystemProcess process)
+    public bool CanAttach(GameProcessInfo info)
     {
-        if (!process.MainWindowTitle.ToUpperInvariant().StartsWith("MONSTER HUNTER WILDS"))
+        if (!info.TitleStartsWith("MONSTER HUNTER WILDS"))
             return false;
 
-        string? version = process.MainModule
-            ?.FileVersionInfo.FileVersion;
+        string? version = info.FileVersion;
 
         if (version is not { })
             throw new UnauthorizedAccessException("Failed to get Monster Hunter Wilds version, missing permissions");
