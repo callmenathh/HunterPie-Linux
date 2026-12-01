@@ -1,0 +1,132 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HunterPie.Linux.Overlay.ViewModels"
+             xmlns:v="using:HunterPie.Linux.Overlay.Views"
+             x:Class="HunterPie.Linux.Overlay.Views.MonsterWidget"
+             x:DataType="vm:OverlayViewModel"
+             IsHitTestVisible="False">
+    <ItemsControl ItemsSource="{Binding Monsters}" Width="540">
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+                <StackPanel Spacing="6" />
+            </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:MonsterViewModel">
+                <Border Classes="panel"
+                        Classes.enraged="{Binding IsEnraged}"
+                        Classes.target="{Binding IsTarget}"
+                        Classes.dimmed="{Binding IsDimmed}">
+                    <Border.Styles>
+                        <Style Selector="Border.panel.target">
+                            <Setter Property="BorderBrush" Value="#B0FFD54F" />
+                        </Style>
+                        <Style Selector="Border.panel.enraged">
+                            <Setter Property="BorderBrush" Value="#E0FF5252" />
+                            <Setter Property="Background" Value="#D0281418" />
+                        </Style>
+                        <Style Selector="Border.panel.dimmed">
+                            <Setter Property="Opacity" Value="0.62" />
+                        </Style>
+                    </Border.Styles>
+                    <StackPanel Spacing="4">
+                        <!-- Header -->
+                        <DockPanel LastChildFill="False">
+                            <TextBlock DockPanel.Dock="Left" Text="◆" Foreground="#FFFFD54F" FontSize="11"
+                                       VerticalAlignment="Center" Margin="0,0,6,0"
+                                       IsVisible="{Binding IsTarget}" />
+                            <TextBlock DockPanel.Dock="Left" Text="{Binding Name}" FontSize="15" FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                            <Border DockPanel.Dock="Left" Classes="badge" Background="#FFB39DDB" IsVisible="{Binding HasVariant}">
+                                <TextBlock Text="{Binding VariantText}" />
+                            </Border>
+                            <Border DockPanel.Dock="Left" Classes="badge" Background="#FFFFD54F" IsVisible="{Binding HasCrown}">
+                                <TextBlock Text="{Binding CrownText}" />
+                            </Border>
+                            <Border DockPanel.Dock="Right" Classes="badge" Background="#FFFF5252" IsVisible="{Binding IsEnraged}">
+                                <TextBlock Text="{Binding EnrageText}" Foreground="White" />
+                            </Border>
+                            <Border DockPanel.Dock="Right" Classes="badge" Background="#FF80DEEA" IsVisible="{Binding IsCapturable}">
+                                <TextBlock Text="CAPTURE" />
+                            </Border>
+                        </DockPanel>
+
+                        <!-- Health -->
+                        <Grid>
+                            <v:RatioBar Height="18" Radius="3" Ratio="{Binding HealthRatio}" Marker="{Binding CaptureRatio}">
+                                <v:RatioBar.Fill>
+                                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                                        <GradientStop Offset="0" Color="#FF2E9E5B" />
+                                        <GradientStop Offset="1" Color="#FF7ED957" />
+                                    </LinearGradientBrush>
+                                </v:RatioBar.Fill>
+                            </v:RatioBar>
+                            <DockPanel Margin="8,0">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding HealthPercentText}" FontWeight="Bold"
+                                           VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding HealthText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Grid>
+
+                        <!-- Stamina -->
+                        <v:RatioBar Height="4" Radius="2" Ratio="{Binding StaminaRatio}" Fill="#FFFFCA28"
+                                    IsVisible="{Binding ShowStamina}" />
+
+                        <!-- Parts -->
+                        <ItemsControl ItemsSource="{Binding Parts}" IsVisible="{Binding ShowParts}" Margin="0,3,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="2" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PartViewModel">
+                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,1,10,2">
+                                        <TextBlock Classes="small" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                            <TextBlock Classes="small dim" Text="{Binding Text}" />
+                                            <TextBlock Classes="small" Foreground="#FFFFB74D" IsVisible="{Binding HasBreaks}"
+                                                       Text="{Binding Breaks, StringFormat='×{0}'}" />
+                                        </StackPanel>
+                                        <v:RatioBar Grid.Row="1" Grid.ColumnSpan="2" Height="4" Margin="0,2,0,0"
+                                                    Ratio="{Binding Ratio}" Fill="#FF4FC3F7" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Ailments -->
+                        <ItemsControl ItemsSource="{Binding Ailments}" IsVisible="{Binding ShowAilments}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:AilmentViewModel">
+                                    <StackPanel Width="126" Margin="0,2,8,0" IsVisible="{Binding IsVisible}">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Classes="small dim" Text="{Binding Text}" />
+                                            <TextBlock Classes="small" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                        <v:RatioBar Height="3" Margin="0,2,0,0" Ratio="{Binding Ratio}"
+                                                    Classes.active="{Binding IsActive}">
+                                            <v:RatioBar.Styles>
+                                                <Style Selector="v|RatioBar">
+                                                    <Setter Property="Fill" Value="#FFCE93D8" />
+                                                </Style>
+                                                <Style Selector="v|RatioBar.active">
+                                                    <Setter Property="Fill" Value="#FFFF8A65" />
+                                                </Style>
+                                            </v:RatioBar.Styles>
+                                        </v:RatioBar>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</UserControl>

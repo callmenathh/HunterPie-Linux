@@ -12,9 +12,9 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace HunterPie.Linux.Cli;
+namespace HunterPie.Linux.Host;
 
-internal class ScanService : IScanService, IDisposable
+public class ScanService : IScanService, IDisposable
 {
     private readonly ILogger _logger = LoggerFactory.Create();
     private Task? _task;

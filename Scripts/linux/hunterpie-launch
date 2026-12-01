@@ -1,18 +1,34 @@
 #!/usr/bin/env bash
-# Steam launch option wrapper:  /path/to/hunterpie-launch %command%
+# Steam launch option wrapper:
+#   Steam game mode / Steam Deck:   "/path/to/hunterpie-launch" %command%
+#   Desktop, nested gamescope:      gamescope -f -W 1920 -H 1080 -- "/path/to/hunterpie-launch" %command%
 #
-# Starts the game as a child of HunterPie. Being the game's ancestor lets HunterPie
+# Starts the game as a child of the HunterPie overlay. Being the game's ancestor lets HunterPie
 # read its memory with the default kernel.yama.ptrace_scope=1 (no sysctl changes needed).
-# Logs go to ~/.local/state/hunterpie-linux/hunterpie.log  (tail -f it to watch).
+# Logs: ~/.local/state/hunterpie-linux/hunterpie.log
+#
+# HUNTERPIE_MODE=cli   use the console client instead of the overlay (logs only)
 set -u
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/hunterpie-linux"
 mkdir -p "$STATE"
+LOG="$STATE/hunterpie.log"
+[ -f "$LOG" ] && [ "$(stat -c %s "$LOG")" -gt 5000000 ] && mv -f "$LOG" "$LOG.old"
 
-BIN="$HERE/HunterPie.Linux.Cli"
+if [ "${HUNTERPIE_MODE:-overlay}" = "cli" ]; then
+    BIN="$HERE/HunterPie.Linux.Cli"
+else
+    BIN="$HERE/HunterPie.Linux.Overlay"
+fi
+
 if [ ! -x "$BIN" ]; then
-    # Running from a source checkout without publishing
+    echo "[hunterpie-launch] $BIN not found, starting the game without HunterPie" >>"$LOG"
     exec "$@"
 fi
 
-exec "$BIN" run -- "$@" >>"$STATE/hunterpie.log" 2>&1
+# Steam preloads its overlay into everything after the launch option. Keep it for the game only.
+export HUNTERPIE_CHILD_LD_PRELOAD="${LD_PRELOAD:-}"
+unset LD_PRELOAD
+
+echo "=== $(date) — $BIN" >>"$LOG"
+exec "$BIN" run -- "$@" >>"$LOG" 2>&1

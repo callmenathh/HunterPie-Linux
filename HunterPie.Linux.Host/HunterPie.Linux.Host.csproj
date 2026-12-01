@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>14.0</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HunterPie.Core\HunterPie.Core.csproj" />
+    <ProjectReference Include="..\HunterPie.DI\HunterPie.DI.csproj" />
+    <ProjectReference Include="..\HunterPie.Integrations\HunterPie.Integrations.csproj" />
+    <ProjectReference Include="..\HunterPie.Platforms\HunterPie.Platforms.csproj" />
+  </ItemGroup>
+
+  <!-- Runtime data shared with the Windows client: address maps, game data and localization.
+       Flows to every project referencing the host. -->
+  <ItemGroup>
+    <None Include="..\HunterPie\Address\*.map" LinkBase="Address" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\HunterPie\Game\**\*.xml" LinkBase="Game" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\Localization\localization\*.xml" LinkBase="Languages" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

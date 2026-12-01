@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HunterPie.Linux.Overlay.ViewModels"
+             xmlns:v="using:HunterPie.Linux.Overlay.Views"
+             x:Class="HunterPie.Linux.Overlay.Views.DamageMeterWidget"
+             x:DataType="vm:DamageMeterViewModel"
+             IsHitTestVisible="False">
+    <Border Classes="panel" Width="340">
+        <StackPanel Spacing="5">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Classes="dim" Text="{Binding TotalText}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding TimerText, StringFormat='⏱ {0}'}" FontSize="14" FontWeight="SemiBold" />
+            </DockPanel>
+            <ItemsControl ItemsSource="{Binding Members}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="3" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MemberViewModel">
+                        <Grid Height="24">
+                            <v:RatioBar Ratio="{Binding Ratio}" Radius="3" Opacity="0.55"
+                                        Fill="{Binding Color}" />
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="6,0">
+                                <TextBlock Classes="small dim" Text="{Binding WeaponText}" Width="30" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="{Binding DamageText}" Margin="6,0" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <TextBlock Classes="small dim" Text="{Binding DpsText}" IsVisible="{Binding ShowDps}"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding ShareText}" FontWeight="Bold" Width="34" TextAlignment="Right" />
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </Border>
+</UserControl>

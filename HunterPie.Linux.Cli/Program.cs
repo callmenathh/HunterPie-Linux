@@ -1,19 +1,8 @@
-using HunterPie.Core.Client;
-using HunterPie.Core.Domain.Mapper;
-using HunterPie.Core.Domain.Mapper.Internal;
-using HunterPie.Core.Domain.Process.Events;
-using HunterPie.Core.Domain.Process.Internal;
 using HunterPie.Core.Game;
 using HunterPie.Core.Game.Entity.Enemy;
 using HunterPie.Core.Observability.Logging;
-using HunterPie.DI;
-using HunterPie.DI.Module;
-using HunterPie.DI.Registry;
-using HunterPie.Integrations.Datasources.MonsterHunterRise.Services;
-using HunterPie.Integrations.Services;
 using HunterPie.Linux.Cli;
-using HunterPie.Platforms.Linux;
-using HunterPie.Platforms.Linux.Logging;
+using HunterPie.Linux.Host;
 using System.Diagnostics;
 using System.Text;
 
@@ -28,89 +17,29 @@ if (args.FirstOrDefault() == "doctor")
     return Doctor.Run(args.ElementAtOrDefault(1));
 
 bool logOnly = args.Contains("--log");
-Process? child = null;
-
-int separator = Array.IndexOf(args, "--");
-if (args.FirstOrDefault() == "run")
+Process? child;
+try
 {
-    if (separator < 0 || separator == args.Length - 1)
-    {
-        Console.Error.WriteLine("usage: HunterPie.Linux.Cli run -- <command...>");
-        return 2;
-    }
-
-    var psi = new ProcessStartInfo(args[separator + 1]) { UseShellExecute = false };
-    foreach (string arg in args[(separator + 2)..])
-        psi.ArgumentList.Add(arg);
-
-    child = Process.Start(psi);
-    logOnly = true;
+    child = ChildLauncher.StartFromArgs(args);
+}
+catch (ArgumentException ex)
+{
+    Console.Error.WriteLine(ex.Message);
+    return 2;
 }
 
-MapFactory.Add(new GameTypeToGameProcessMapper());
-MapFactory.Add(new XmlNodeToAbnormalityDefinitionMapper(new MHRAbnormalityFlagTypeParser()));
-MapFactory.Add(new GameProcessToGameTypeMapper());
-MapFactory.Add(new XmlNodeToMonsterDefinitionMapper());
-MapFactory.Add(new XmlNodeToMonsterPartDefinitionMapper());
-MapFactory.Add(new XmlNodeToMonsterSizeDefinitionMapper());
-MapFactory.Add(new XmlNodeToAilmentDefinitionMapper());
+logOnly |= child is not null;
 
-// Loggers only print once the client config exists (and it needs the mappers above)
-_ = ClientConfig.Config;
-LoggerFactory.Add(new LinuxNativeLogWriter());
-ILogger logger = LoggerFactory.Create();
+var session = GameSession.Start();
+ILogger logger = session.Logger;
 
-
-var registry = new DependencyRegistry();
-foreach (IDependencyModule module in new[]
-         {
-             typeof(GameContextProvider).Assembly,
-             typeof(LinuxPlatformModule).Assembly,
-             typeof(CliModule).Assembly
-         }
-         .SelectMany(asm => asm.GetTypes())
-         .Where(t => typeof(IDependencyModule).IsAssignableFrom(t) && !t.IsInterface && !t.IsAbstract)
-         .Select(t => (IDependencyModule)Activator.CreateInstance(t)!))
-    module.Register(registry);
-
-DependencyContainer.SetRegistry(registry);
-
-var watcher = DependencyContainer.Get<IControllableWatcherService>();
-var contextService = DependencyContainer.Get<IGameContextService>();
-var scanService = DependencyContainer.Get<ScanService>();
-
-Context? context = null;
-CancellationTokenSource? cts = null;
-
-watcher.ProcessStart += (_, e) =>
+session.Attached += context =>
 {
-    try
-    {
-        cts = new CancellationTokenSource();
-        context = contextService.Get(e.Game);
-        scanService.Start(cts.Token);
-        logger.Info($"Attached to {e.Game.Name}");
-
-        context.Game.OnMonsterSpawn += (_, m) => logger.Info($"Monster spawned: {m.Name}");
-        context.Game.OnMonsterDespawn += (_, m) => logger.Info($"Monster despawned: {m.Name}");
-        context.Game.Player.OnLogin += (_, _) => logger.Info($"Player logged in: {context.Game.Player.Name}");
-        context.Game.Player.OnStageUpdate += (_, _) => logger.Info($"Stage: {context.Game.Player.StageId}");
-    }
-    catch (Exception ex)
-    {
-        logger.Error($"Failed to create game context: {ex}");
-    }
+    context.Game.OnMonsterSpawn += (_, m) => logger.Info($"Monster spawned: {m.Name}");
+    context.Game.OnMonsterDespawn += (_, m) => logger.Info($"Monster despawned: {m.Name}");
+    context.Game.Player.OnLogin += (_, _) => logger.Info($"Player logged in: {context.Game.Player.Name}");
+    context.Game.Player.OnStageUpdate += (_, _) => logger.Info($"Stage: {context.Game.Player.StageId}");
 };
-
-watcher.ProcessExit += (_, _) =>
-{
-    cts?.Cancel();
-    context?.Dispose();
-    context = null;
-    logger.Info("Game closed");
-};
-
-watcher.Start();
 
 using var exit = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; exit.Cancel(); };
@@ -120,7 +49,7 @@ while (!exit.IsCancellationRequested)
     if (child is { HasExited: true })
         break;
 
-    if (!logOnly && context is { } ctx)
+    if (!logOnly && session.Context is { } ctx)
         Render(ctx);
 
     try { await Task.Delay(500, exit.Token); } catch (OperationCanceledException) { }

@@ -2,7 +2,7 @@
 using HunterPie.Core.Client.Localization;
 using HunterPie.Core.Client.Localization.Entity;
 
-namespace HunterPie.Linux.Cli;
+namespace HunterPie.Linux.Host;
 
 internal sealed class ScopedLocalizationRepository(
     string scopePath,

@@ -17,3 +17,5 @@ using System.Runtime.InteropServices;
 [assembly: Guid("19233d11-d048-4807-b216-99eea3c20f70")]
 [assembly: InternalsVisibleTo("HunterPie")]
 [assembly: InternalsVisibleTo("HunterPie.Linux.Cli")]
+[assembly: InternalsVisibleTo("HunterPie.Linux.Host")]
+[assembly: InternalsVisibleTo("HunterPie.Linux.Overlay")]

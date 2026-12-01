@@ -3,6 +3,8 @@
 Native Linux port of [HunterPie](https://github.com/HunterPie/HunterPie) for games running under Steam Proton/Wine.
 Primary target: **Monster Hunter Wilds**. HunterPie itself runs natively (.NET 10), not inside Wine.
 
+![Overlay demo (--snapshot)](images/overlay-demo.png)
+
 ## Status
 
 | Piece | Status |
@@ -17,7 +19,8 @@ Primary target: **Monster Hunter Wilds**. HunterPie itself runs natively (.NET 1
 | Window focus / title | ❌ Not available on Wayland; game is assumed focused, attach waits `HUNTERPIE_ATTACH_DELAY` (15s) after process start |
 | Settings registry / credential vault | ✅ `~/.config/HunterPie/{registry,credentials}.json` (0600). TODO: libsecret |
 | Console client (`HunterPie.Linux.Cli`) | ✅ Live monster table / logs, `doctor` diagnostics, `run` Steam wrapper |
-| Overlay & main UI (WPF → Avalonia) | ⏳ Not started — see roadmap |
+| Overlay (`HunterPie.Linux.Overlay`, Avalonia) | ✅ Monster widget (HP, capture line, stamina, enrage, crown, parts, ailments) + damage meter, gamescope external overlay |
+| Settings window / other widgets (abnormalities, wirebug…) / main window | ⏳ Not started |
 
 ## Build
 
@@ -29,6 +32,26 @@ cd HunterPie-Linux
 ./Scripts/linux/publish.sh            # -> dist/hunterpie-linux (self-contained, no .NET needed to run)
 dist/hunterpie-linux/HunterPie.Linux.Cli doctor
 ```
+
+## Overlay (gamescope)
+
+The overlay is a transparent, click-through X11 window tagged with `GAMESCOPE_EXTERNAL_OVERLAY`,
+so gamescope draws it on top of the game (the same mechanism MangoHud's `mangoapp` uses).
+`hunterpie-launch` starts the overlay, which starts the game as its child:
+
+| Where you play | Steam launch options |
+|---|---|
+| Game mode (Bazzite/SteamOS gamescope session) | `"/path/to/hunterpie-launch" %command%` |
+| Desktop, nested gamescope | `gamescope -f -W 1920 -H 1080 -- "/path/to/hunterpie-launch" %command%` |
+
+Preview without the game: `HunterPie.Linux.Overlay --demo` (live window) or
+`HunterPie.Linux.Overlay --snapshot out.png` (renders a PNG headlessly).
+
+Widget positions and options live in `~/.config/HunterPie/linux-overlay.json` (created on first run):
+`X`/`Y` are fractions of the screen (0..1), plus `Scale`, `Enabled`, `ShowOnlyTarget`, `ShowParts`,
+`ShowAilments`, `ShowStamina`, `MaxParts`, `ShowDps`, global `Opacity` and `RefreshMs`.
+Env: `HUNTERPIE_RENDER=glx` tries GPU rendering (default is software, which guarantees an ARGB window).
+`HUNTERPIE_MODE=cli` makes `hunterpie-launch` use the console client instead.
 
 ## Memory access permissions
 
@@ -72,21 +95,19 @@ git fetch upstream && git merge upstream/main
   `System.Diagnostics.Process` with Windows-only `MainWindowTitle`/`MainModule.FileVersionInfo`.
 - `HunterPie.Platforms/Linux/*` — Linux implementations, registered by `LinuxPlatformModule`
   (each platform module only registers on its own OS).
-- `HunterPie.Linux.Cli` — headless host: bootstraps mappers, DI, the scan loop and localization without WPF.
+- `HunterPie.Linux.Host` — shared headless runtime (`GameSession`): mappers, DI, scan loop, localization without WPF.
+- `HunterPie.Linux.Cli` — console client on top of the host.
+- `HunterPie.Linux.Overlay` — Avalonia 11 overlay. Feeds (`LiveFeed`, `DemoFeed`) produce immutable snapshots each tick; view models diff them so bars update in place.
 
 ## Roadmap
 
 1. **Test against the real game** (`doctor`, then live table during a hunt) and fix offsets/edge cases.
-2. **UI toolkit**: `HunterPie` and `HunterPie.UI` are WPF (~160 XAML files, LiveCharts.Wpf, WinForms tray).
-   Plan: new `HunterPie.UI.Avalonia` reusing the existing ViewModels (most of `HunterPie.UI/**/ViewModels` is
-   plain C#), porting widgets one by one — Monster widget first, then Player/Party (damage meter),
-   Abnormalities, Wirebug/Specialized tools, Settings, main window.
-3. **Overlay on Linux**:
-   - Under **gamescope** (Steam Deck / Bazzite game mode, or `gamescope -- %command%`): an X11 window with
-     the `GAMESCOPE_EXTERNAL_OVERLAY` atom is composited on top of the game (how MangoApp works). Best option.
-   - **GNOME/KDE Wayland desktop**: Proton games run on XWayland; an XWayland transparent, always-on-top,
-     input-passthrough (XShape empty input region) Avalonia window works over borderless-windowed games.
-     Wayland-native layer-shell is an alternative on KDE/wlroots (not GNOME).
+2. **More widgets** in `HunterPie.Linux.Overlay`: player abnormalities (buffs), quest/clock, damage graph,
+   monster icons (HunterPie CDN). The Windows widgets live in `HunterPie.UI/Overlay/Widgets` (WPF) and are
+   the reference for features.
+3. **Settings UI**: in-game you can't click the overlay (gamescope doesn't give it input), so a separate
+   desktop window (or Steam-gamepad-friendly page) that edits `linux-overlay.json` and reloads live.
+   Hotkeys via the XDG GlobalShortcuts portal for "toggle overlay".
 4. Discord Rich Presence (DiscordRichPresence lib uses named pipes; on Linux Discord exposes
    `$XDG_RUNTIME_DIR/discord-ipc-0`), tray icon (StatusNotifierItem), hotkeys (global hotkeys are
    restricted on Wayland — use the XDG GlobalShortcuts portal).

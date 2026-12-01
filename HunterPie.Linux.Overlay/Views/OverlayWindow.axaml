@@ -1,0 +1,31 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:HunterPie.Linux.Overlay.ViewModels"
+        xmlns:v="using:HunterPie.Linux.Overlay.Views"
+        x:Class="HunterPie.Linux.Overlay.Views.OverlayWindow"
+        x:DataType="vm:OverlayViewModel"
+        Title="HunterPie Overlay"
+        SystemDecorations="None"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        TransparencyBackgroundFallback="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        CanResize="False"
+        Focusable="False">
+    <Canvas x:Name="Root" IsHitTestVisible="False">
+        <Border x:Name="Backdrop" IsVisible="False" />
+
+        <TextBlock x:Name="StatusText" Text="{Binding Status}" IsVisible="{Binding ShowStatus}"
+                   Classes="small dim" Canvas.Right="12" Canvas.Bottom="8" />
+
+        <LayoutTransformControl x:Name="MonstersHost" IsVisible="{Binding ShowMonsters}">
+            <v:MonsterWidget />
+        </LayoutTransformControl>
+
+        <LayoutTransformControl x:Name="DamageHost" IsVisible="{Binding ShowDamageMeter}">
+            <v:DamageMeterWidget DataContext="{Binding DamageMeter}" />
+        </LayoutTransformControl>
+    </Canvas>
+</Window>

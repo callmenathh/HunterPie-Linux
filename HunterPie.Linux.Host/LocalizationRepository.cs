@@ -10,7 +10,7 @@ using System.Reflection;
 using System.Threading;
 using System.Xml;
 
-namespace HunterPie.Linux.Cli;
+namespace HunterPie.Linux.Host;
 
 internal class LocalizationRepository : ILocalizationRepository
 {
